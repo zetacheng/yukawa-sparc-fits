@@ -32,6 +32,8 @@ python cluster_test.py         # characteristic-acceleration clustering test
 python plot_ac_test.py         # redraw the clustering-test figure
 python ml_prior_lognormal.py   # M/L robustness: lognormal mu prior (MAP)
 python ml_prior_mufixed.py     # M/L robustness: mu = 1 fixed
+python rar_refit.py            # single-a0 RAR-kernel refit
+python nuisance_comparison.py 6  # 3-model comparison w/ distance+inclination nuisances
 ```
 
 ### `fiducial_rerun.py`
@@ -87,6 +89,24 @@ machinery otherwise identical to `fiducial_rerun.py` (B-only WLS, 9-config
 AIC selection, same-config dAIC). Reproduces: finite/boundary 4/171
 (2%/98%), median chi2/pt 1.48, median dAIC +6.6, Yukawa preferred: 0.
 Writes `results/mufixed_rerun.csv`.
+
+### `rar_refit.py`
+Single-`a0` acceleration-dependent (RAR-kernel) refit,
+`g_pred = g_bar / (1 - exp(-sqrt(g_bar/a0)))` (McGaugh et al. 2016 form),
+with one global fitted `a0`, a lognormal `mu` prior (0.1 dex), and a fixed
+configuration (`rmin = 0`, `sigma_f = 6` km/s). Yields best `a0` ~
+8.8e-11 m/s^2, median chi2/pt 1.35, `mu` median ~0.66. Writes
+`results/rar_refit.csv`.
+
+### `nuisance_comparison.py`
+Three-model comparison (RAR single-`a0`, Yukawa, NFW) with per-galaxy
+nuisance parameters marginalized by MAP: stellar `mu` (lognormal 0.1 dex),
+distance factor and inclination with Gaussian priors from SPARC Table 1
+(`data/SPARC_Lelli2016c.mrt`; `e_D/D` and `e_Inc`). The error floor is a
+CLI argument (default 6.0 km/s), e.g. `python nuisance_comparison.py 3`.
+At floor 6: `a0` ~ 1.05e-10 m/s^2, AIC RAR 26688 / Yukawa 36347 /
+NFW 24596. At floor 3: `a0` ~ 1.28e-10, AIC RAR 29238 / Yukawa 49102 /
+NFW 24984. Writes `results/nuisance_comparison.csv`.
 
 ## Notes
 
