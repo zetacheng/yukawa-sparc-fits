@@ -5,6 +5,15 @@ so r_c = 1/m) and, as a comparison, an NFW kernel, scanning a small grid of
 inner-radius cuts (rmin) and error floors (ef) and selecting by AIC. Reproduces
 the fiducial summary numbers quoted in the paper.
 
+dAIC definition (paper): AIC_Yukawa - AIC_NFW with BOTH kernels fitted on the
+same data cut and error floor, namely the (rmin, ef) configuration selected by
+the Yukawa fit. AIC values are only comparable on identical data with an
+identical noise model, so a same-configuration comparison is required; the
+per-model-best alternative (each kernel at its own AIC-optimal configuration)
+is kept as a diagnostic column dAIC_permodel. Fiducial numbers:
+median dAIC = +6.6 (per-model-best: +9.5); |dAIC|<=2: 48 (27%);
+dAIC>2 (NFW preferred): 117 (67%).
+
 Input : data/MassModels_Lelli2016c.mrt   (SPARC, Lelli et al. 2016)
 Output: results/fiducial_rerun.csv
 """
@@ -67,30 +76,38 @@ rs_grid= np.logspace(np.log10(RS_MIN),np.log10(RS_MAX),RS_STEPS)
 
 out=[]
 for gal,g in df.groupby('ID', sort=False):
-    besty=None; bestn=None
+    besty=None; bestn=None; nfw_by_cfg={}
     for rm in RMIN_LIST:
         for ef in EF_LIST:
             by = run_gal(g,rm,ef,m_grid,yuk)
             if by is not None and (besty is None or by['AIC']<besty['AIC']):
                 besty=by; besty['rmin']=rm; besty['ef']=ef
             bn = run_gal(g,rm,ef,rs_grid,nfw)
-            if bn is not None and (bestn is None or bn['AIC']<bestn['AIC']):
-                bestn=bn
+            if bn is not None:
+                nfw_by_cfg[(rm,ef)]=bn
+                if bestn is None or bn['AIC']<bestn['AIC']:
+                    bestn=bn
     if besty is None: continue
     is_bnd = abs(besty['m']-M_MIN)/M_MIN < 0.01
+    bn_same = nfw_by_cfg.get((besty['rmin'],besty['ef']))
+    dAIC = besty['AIC']-bn_same['AIC'] if bn_same is not None else np.nan
     out.append(dict(Galaxy=gal, m=besty['m'], rc=(np.nan if is_bnd else 1/besty['m']),
                     mu=besty['mu'], B=besty['B'], chi2_pt=besty['chi2_pt'],
-                    is_boundary=is_bnd, dAIC=besty['AIC']-bestn['AIC'],
+                    is_boundary=is_bnd,
+                    dAIC=dAIC,                                  # paper definition (same config)
+                    dAIC_permodel=besty['AIC']-bestn['AIC'],    # diagnostic
                     rmin=besty['rmin'], ef=besty['ef'], N=besty['N']))
 
 s = pd.DataFrame(out)
 out_csv = RESULTS_DIR / "fiducial_rerun.csv"
 s.to_csv(out_csv, index=False)
 fin = s[~s['is_boundary']]
-da = s['dAIC'].dropna()
+da = s['dAIC'].dropna(); dp = s['dAIC_permodel'].dropna()
 print(f"fitted: {len(s)}; finite rc: {len(fin)} ({100*len(fin)/len(s):.0f}%)  [paper: 101, 58%]")
 print(f"median rc: {fin['rc'].median():.1f} kpc  [paper: 15.8]")
 print(f"median chi2/pt: {s['chi2_pt'].median():.2f}  [paper: 1.08]")
-print(f"median dAIC: {da.median():+.1f}  [paper: +6.6]")
-print(f"NFW preferred (dAIC>2): {100*(da>2).mean():.0f}%  [memory: ~67%]")
+print(f"median dAIC (same-config, paper def.): {da.median():+.1f}  [paper: +6.6]")
+print(f"  comparable |dAIC|<=2: {(da.abs()<=2).sum()} ({100*(da.abs()<=2).mean():.0f}%)  [paper: 48, 27%]")
+print(f"  NFW preferred dAIC>2: {(da>2).sum()} ({100*(da>2).mean():.0f}%)  [paper: 117, 67%]")
+print(f"median dAIC (per-model best, diagnostic): {dp.median():+.1f}")
 print(f"\nsaved -> {out_csv}")
