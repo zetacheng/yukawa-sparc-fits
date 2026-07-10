@@ -109,6 +109,10 @@ At floor 6: `a0` ~ 1.05e-10 m/s^2, AIC RAR 26688 / Yukawa 36347 /
 NFW 24596. At floor 3: `a0` ~ 1.28e-10, AIC RAR 29238 / Yukawa 49102 /
 NFW 24984. Writes `results/nuisance_comparison.csv`.
 
+> Shared data loading, error model, per-galaxy fits and grids live in
+> `scripts/fitlib.py`; `intrinsic_scatter_comparison.py` and the gate scripts
+> below import it (the main pipeline's grid numbers are unchanged).
+
 ### `intrinsic_scatter_comparison.py`
 The same three-model comparison, but with a global fractional intrinsic
 scatter in the likelihood instead of an arbitrary error floor:
@@ -130,6 +134,40 @@ the gap**: the 10 largest per-galaxy contributions carry 34% of the NFW−RAR
 gap, down from 65%. Yukawa remains decisively disfavoured. Per-galaxy NFW vs
 RAR: 31 RAR-preferred / 44 comparable / 100 NFW-preferred.
 Writes `results/intrinsic_scatter_comparison.csv`.
+
+## Statistical gates G1/G2
+
+Two pre-registered data gates on the single-`a0` RAR fit. Both reproduce the
+full-sample RAR fit (a0 = 0.958e-10, f_int = 0.050) before producing new
+numbers. Full write-up and criteria in [`results/GATES.md`](results/GATES.md).
+
+```bash
+cd scripts
+python heldout_validation.py      # G2 (~40 min)
+python a0_profile_likelihood.py   # G1 (~5 min); reads G2's g2_a0_folds.csv
+```
+
+### `a0_profile_likelihood.py` (G1)
+Proper profile-likelihood `a0` interval. The grid MAP over per-galaxy nuisances
+(mu/D/i) makes the total −2lnL a ~±10-unit noisy staircase in `a0` (9×9 D/i
+cell-flips), swamping the Δ=1 level — so the previously-reported coarse slice
+`[0.945, 1.077]e-10` was noise/quantization-inflated, not a clean 1σ. G1 polishes
+each galaxy's nuisances continuously (grid MAP → L-BFGS-B, warm-started along
+`a0`), giving a smooth profile (max |2nd diff| 0.93, was ~25) and
+**a0 = 0.95 ⁺⁰·⁰³₋₀.₀₃ × 10⁻¹⁰ m s⁻²** (68%, [0.920, 0.979]). This agrees in
+centre with the curvature cross-check and the G2 fold spread (0.945 ± 0.103).
+The polish is G1-only; the main pipeline is untouched. Writes `results/g1_profile.csv`.
+
+### `heldout_validation.py` (G2)
+Out-of-sample test of the single-`a0` model by stratified cross-validation
+(V_max quartile × Q, seed 42; split-half and 5-fold). Train global `(a0, f_int)`
+for RAR and global `f_int` for the kernels on each training fold; on held-out
+galaxies freeze the transferable globals (kernels additionally re-fit per-galaxy
+shape+amplitude fresh, an asymmetry that favours them). **Verdict: SUPPORT** —
+a0 5-fold spread 0.103e-10 ≪ 0.320e-10 systematic band, and RAR's held-out
+per-point −2lnL (7.56) beats Yukawa's (8.80) despite the asymmetry, with no
+collapse vs the held-in fit; NFW still wins out-of-sample as expected. Writes
+`results/g2_heldout.csv`, `results/g2_a0_folds.csv`.
 
 ## Notes
 
