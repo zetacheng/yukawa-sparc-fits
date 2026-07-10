@@ -30,6 +30,8 @@ python fiducial_rerun.py       # fiducial per-galaxy Yukawa vs NFW fits
 python fiducial_ac_test.py     # paper Fig 4 (fiducial a_c test); needs fiducial_rerun.csv
 python cluster_test.py         # characteristic-acceleration clustering test
 python plot_ac_test.py         # redraw the clustering-test figure
+python ml_prior_lognormal.py   # M/L robustness: lognormal mu prior (MAP)
+python ml_prior_mufixed.py     # M/L robustness: mu = 1 fixed
 ```
 
 ### `fiducial_rerun.py`
@@ -70,6 +72,21 @@ paper's Fig. 4. Reproduces: 33 galaxies, slope of `log a_c` vs `log V_max`
 = 1.09 ± 0.17, scatter 0.34 dex, median `a_c` = 0.22 `a0`, Spearman
 ρ = 0.72. Writes `results/fiducial_ac_test.csv` and
 `figures/fig4_ac_test.{png,pdf}`.
+
+### `ml_prior_lognormal.py`
+Stellar mass-to-light robustness run: a lognormal prior on `log10(mu)`
+centred at `mu = 1` with 0.1 dex scatter (Li et al. 2020), MAP-selected on
+a grid, same prior for both kernels. Under a physical stellar
+normalization the finite-`r_c` population collapses: finite/boundary
+12/163 (7%/93%), median finite `r_c` 6.4 kpc, median chi2/pt 1.14, median
+same-config dAIC +7.7. Writes `results/ml_prior_lognormal.csv`.
+
+### `ml_prior_mufixed.py`
+The stronger M/L variant with `mu` fixed at unity (fiducial `Upsilon*`);
+machinery otherwise identical to `fiducial_rerun.py` (B-only WLS, 9-config
+AIC selection, same-config dAIC). Reproduces: finite/boundary 4/171
+(2%/98%), median chi2/pt 1.48, median dAIC +6.6, Yukawa preferred: 0.
+Writes `results/mufixed_rerun.csv`.
 
 ## Notes
 
