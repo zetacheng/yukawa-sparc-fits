@@ -34,6 +34,7 @@ python ml_prior_lognormal.py   # M/L robustness: lognormal mu prior (MAP)
 python ml_prior_mufixed.py     # M/L robustness: mu = 1 fixed
 python rar_refit.py            # single-a0 RAR-kernel refit
 python nuisance_comparison.py 6  # 3-model comparison w/ distance+inclination nuisances
+python intrinsic_scatter_comparison.py  # 3-model comparison w/ global intrinsic scatter (no floor)
 ```
 
 ### `fiducial_rerun.py`
@@ -107,6 +108,28 @@ CLI argument (default 6.0 km/s), e.g. `python nuisance_comparison.py 3`.
 At floor 6: `a0` ~ 1.05e-10 m/s^2, AIC RAR 26688 / Yukawa 36347 /
 NFW 24596. At floor 3: `a0` ~ 1.28e-10, AIC RAR 29238 / Yukawa 49102 /
 NFW 24984. Writes `results/nuisance_comparison.csv`.
+
+### `intrinsic_scatter_comparison.py`
+The same three-model comparison, but with a global fractional intrinsic
+scatter in the likelihood instead of an arbitrary error floor:
+`sigma_tot^2 = (eV*s)^2 + (f_int*Vobs*s)^2` (`s` = inclination rescale,
+`EF = 0`). Each model carries its own global `f_int` (RAR also fits `a0`);
+the `log(2*pi*sigma^2)` terms penalize inflating `f_int`. RAR uses a 2D
+`(a0, f_int)` grid, Yukawa/NFW a 1D `f_int` grid, each with one refinement.
+`--regression` restores the old floor model and reproduces
+`nuisance_comparison.py 6` exactly (a0 1.046e-10; AIC 26688 / 36347 / 24596).
+
+Result (all 175 galaxies, EF=0): fitted `a0` = **9.58e-11 m/s^2**
+(1σ [9.45e-11, 1.08e-10]); best `f_int` = **RAR 0.050 / Yukawa 0.156 /
+NFW 0.034** (Yukawa is scanned on a wider `0–0.50` grid because it rails at
+0.15 on the base grid). Total AIC **RAR 26485 / Yukawa 31343 / NFW 24871**
+(dAIC vs RAR: Yukawa +4859, NFW −1614); median χ²/pt 0.83 / 0.75 / 0.65.
+Modeling intrinsic scatter **shrinks NFW's advantage over RAR** (from −2092
+under the floor-6 model to −1614) without reversing it, and **de-concentrates
+the gap**: the 10 largest per-galaxy contributions carry 34% of the NFW−RAR
+gap, down from 65%. Yukawa remains decisively disfavoured. Per-galaxy NFW vs
+RAR: 31 RAR-preferred / 44 comparable / 100 NFW-preferred.
+Writes `results/intrinsic_scatter_comparison.csv`.
 
 ## Notes
 
